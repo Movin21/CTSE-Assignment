@@ -1,0 +1,94 @@
+openapi: "3.1.0"
+info:
+  title: Auth-Service
+  version: "1.0.0"
+  description: Handles authentication – issues and verifies JWT tokens.
+
+servers:
+  - url: http://localhost:8001
+    description: Local dev (via docker-compose)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login and receive a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        "200":
+          description: JWT issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+        "401":
+          description: Invalid credentials
+
+  /auth/verify:
+    post:
+      tags: [Auth]
+      summary: Verify a JWT token
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+      responses:
+        "200":
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                  sub:
+                    type: string
+                    nullable: true
+        "403":
+          description: Missing or invalid internal secret

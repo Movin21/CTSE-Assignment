@@ -1,0 +1,91 @@
+openapi: "3.1.0"
+info:
+  title: Resource-Worker
+  version: "1.0.0"
+  description: Processes resource allocation triggered by Task-Service.
+
+servers:
+  - url: http://localhost:8003
+    description: Local dev (via docker-compose)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+
+  /resources/allocate:
+    post:
+      tags: [Resources]
+      summary: Allocate resources for a task
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [task_id, title]
+              properties:
+                task_id:
+                  type: string
+                title:
+                  type: string
+      responses:
+        "201":
+          description: Resource allocated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Allocation"
+        "403":
+          description: Missing or invalid internal secret
+
+  /resources:
+    get:
+      tags: [Resources]
+      summary: List all allocations
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All allocations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Allocation"
+
+components:
+  schemas:
+    Allocation:
+      type: object
+      properties:
+        task_id:
+          type: string
+        title:
+          type: string
+        status:
+          type: string

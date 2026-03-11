@@ -1,0 +1,125 @@
+openapi: "3.1.0"
+info:
+  title: Task-Service
+  version: "1.0.0"
+  description: Manages tasks – verifies tokens via Auth-Service and triggers Resource-Worker.
+
+servers:
+  - url: http://localhost:8002
+    description: Local dev (via docker-compose)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+
+  /tasks:
+    post:
+      tags: [Tasks]
+      summary: Create a new task
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: Authorization
+          required: true
+          schema:
+            type: string
+          description: "Bearer <JWT>"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          description: Invalid or expired token
+        "403":
+          description: Missing or invalid internal secret
+
+    get:
+      tags: [Tasks]
+      summary: List all tasks
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{task_id}:
+    get:
+      tags: [Tasks]
+      summary: Get a task by ID
+      parameters:
+        - in: path
+          name: task_id
+          required: true
+          schema:
+            type: string
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "404":
+          description: Task not found
+
+components:
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        status:
+          type: string

@@ -1,0 +1,97 @@
+openapi: "3.1.0"
+info:
+  title: Audit-Log
+  version: "1.0.0"
+  description: Append-only audit trail for inter-service events.
+
+servers:
+  - url: http://localhost:8004
+    description: Local dev (via docker-compose)
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+
+  /audit/log:
+    post:
+      tags: [Audit]
+      summary: Record an audit event
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, actor, detail]
+              properties:
+                action:
+                  type: string
+                actor:
+                  type: string
+                detail:
+                  type: string
+      responses:
+        "201":
+          description: Audit entry recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRecord"
+        "403":
+          description: Missing or invalid internal secret
+
+  /audit/logs:
+    get:
+      tags: [Audit]
+      summary: List all audit entries
+      parameters:
+        - in: header
+          name: X-Internal-Secret
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditRecord"
+
+components:
+  schemas:
+    AuditRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        actor:
+          type: string
+        detail:
+          type: string
+        timestamp:
+          type: string

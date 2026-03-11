@@ -1,0 +1,105 @@
+version: "3.9"
+
+x-common-env: &common-env
+  INTERNAL_SECRET: ${INTERNAL_SECRET:-super-secret-key}
+
+services:
+  # ── Auth-Service ──────────────────────────────────────────────────
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "8001:8000"
+    environment:
+      <<: *common-env
+      JWT_SECRET: ${JWT_SECRET:-jwt-dev-secret}
+      JWT_EXPIRY_MINUTES: "30"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── Task-Service ──────────────────────────────────────────────────
+  task-service:
+    build:
+      context: ./task-service
+      dockerfile: Dockerfile
+    container_name: task-service
+    ports:
+      - "8002:8000"
+    environment:
+      <<: *common-env
+      AUTH_SERVICE_URL: http://auth-service:8000
+      RESOURCE_WORKER_URL: http://resource-worker:8000
+      AUDIT_LOG_URL: http://audit-log:8000
+    depends_on:
+      auth-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── Resource-Worker ───────────────────────────────────────────────
+  resource-worker:
+    build:
+      context: ./resource-worker
+      dockerfile: Dockerfile
+    container_name: resource-worker
+    ports:
+      - "8003:8000"
+    environment:
+      <<: *common-env
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  # ── Audit-Log ─────────────────────────────────────────────────────
+  audit-log:
+    build:
+      context: ./audit-log
+      dockerfile: Dockerfile
+    container_name: audit-log
+    ports:
+      - "8004:8000"
+    environment:
+      <<: *common-env
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
